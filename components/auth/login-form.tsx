@@ -117,19 +117,45 @@ export default function LoginForm() {
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState(false)
 
+  const [apiError, setApiError] = useState<string | null>(null)
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     const eErr = validateEmail(email)
     const pErr = validatePassword(password)
     setEmailError(eErr)
     setPasswordError(pErr)
+    setApiError(null)
     if (eErr || pErr) return
 
     setLoading(true)
-    await new Promise((r) => setTimeout(r, 1800))
-    setLoading(false)
-    setSuccess(true)
-    setTimeout(() => router.push('/dashboard'), 800)
+    
+    try {
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email,
+          password,
+          rememberMe,
+        }),
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        setApiError(data.error || 'Login failed. Please try again.')
+        setLoading(false)
+        return
+      }
+
+      setSuccess(true)
+      setTimeout(() => router.push('/dashboard'), 800)
+    } catch (error) {
+      console.error('Login error:', error)
+      setApiError('Network error. Please check your connection.')
+      setLoading(false)
+    }
   }
 
   return (
@@ -146,6 +172,23 @@ export default function LoginForm() {
           Sign in to continue your journey to the perfect university.
         </p>
       </div>
+
+      {/* API Error state */}
+      <AnimatePresence>
+        {apiError && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.96 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.96 }}
+            className="mb-6 p-4 rounded-xl bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 flex items-center gap-3"
+          >
+            <AlertCircle className="w-5 h-5 text-red-600 dark:text-red-400 flex-shrink-0" />
+            <p className="text-red-800 dark:text-red-300 text-sm font-medium">
+              {apiError}
+            </p>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Success state */}
       <AnimatePresence>

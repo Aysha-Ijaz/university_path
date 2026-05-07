@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { Poppins, Inter } from 'next/font/google'
 import './globals.css'
+import { AuthProvider } from '@/lib/auth/auth-context'
 
 const poppins = Poppins({
   subsets: ['latin'],
@@ -40,7 +41,9 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${poppins.variable} ${inter.variable} bg-background`}>
       <body className="antialiased" style={{ fontFamily: 'Inter, sans-serif' }}>
-        {children}
+        <AuthProvider>
+          {children}
+        </AuthProvider>
       </body>
     </html>
   )
