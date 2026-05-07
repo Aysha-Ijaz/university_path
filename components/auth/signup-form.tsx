@@ -156,6 +156,7 @@ export default function SignupForm() {
 
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState(false)
+  const [apiError, setApiError] = useState<string | null>(null)
 
   const strength = getStrength(password)
 
@@ -170,13 +171,37 @@ export default function SignupForm() {
     setPasswordError(pE)
     setConfirmError(cE)
     setAgreedError(!agreed)
+    setApiError(null)
     if (nE || eE || pE || cE || !agreed) return
 
     setLoading(true)
-    await new Promise((r) => setTimeout(r, 2000))
-    setLoading(false)
-    setSuccess(true)
-    setTimeout(() => router.push('/dashboard'), 800)
+
+    try {
+      const response = await fetch('/api/auth/signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fullName: name,
+          email,
+          password,
+        }),
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        setApiError(data.error || 'Signup failed. Please try again.')
+        setLoading(false)
+        return
+      }
+
+      setSuccess(true)
+      setTimeout(() => router.push('/login?registered=true'), 1500)
+    } catch (error) {
+      console.error('Signup error:', error)
+      setApiError('Network error. Please check your connection.')
+      setLoading(false)
+    }
   }
 
   return (
@@ -194,6 +219,23 @@ export default function SignupForm() {
         </p>
       </div>
 
+      {/* API Error state */}
+      <AnimatePresence>
+        {apiError && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.96 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.96 }}
+            className="mb-3 p-3 rounded-xl bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 flex items-center gap-3"
+          >
+            <AlertCircle className="w-4 h-4 text-red-600 dark:text-red-400 flex-shrink-0" />
+            <p className="text-red-800 dark:text-red-300 text-sm font-medium">
+              {apiError}
+            </p>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Success state */}
       <AnimatePresence>
         {success && (
@@ -204,7 +246,7 @@ export default function SignupForm() {
           >
             <CheckCircle2 className="w-4 h-4 text-green-600 dark:text-green-400 flex-shrink-0" />
             <p className="text-green-800 dark:text-green-300 text-sm font-medium">
-              Account created! Check your email to verify your account.
+              Account created successfully! Redirecting to login...
             </p>
           </motion.div>
         )}
